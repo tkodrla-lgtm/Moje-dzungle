@@ -108,11 +108,14 @@ function updateSeasonBadge() {
 }
 
 // --- KOMPRESE FOTKY V PROHLÍŽEČI ---
-document.getElementById("photo-dropzone").addEventListener("click", () => {
-  document.getElementById("plant-photo-input").click();
+document.getElementById("btn-take-photo").addEventListener("click", () => {
+  document.getElementById("plant-camera-input").click();
+});
+document.getElementById("btn-pick-gallery").addEventListener("click", () => {
+  document.getElementById("plant-gallery-input").click();
 });
 
-document.getElementById("plant-photo-input").addEventListener("change", (e) => {
+function handlePhotoSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -138,7 +141,10 @@ document.getElementById("plant-photo-input").addEventListener("change", (e) => {
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
-});
+}
+
+document.getElementById("plant-camera-input").addEventListener("change", handlePhotoSelect);
+document.getElementById("plant-gallery-input").addEventListener("change", handlePhotoSelect);
 
 // --- PLANTNET API ---
 document.getElementById("btn-plantnet").addEventListener("click", async () => {
@@ -402,20 +408,43 @@ function openPlantModal(plant) {
   notes.style.margin = "12px 0";
   notes.textContent = plant.notes || "Bez poznámek.";
 
-  const diagBtn = document.createElement("button");
-  diagBtn.className = "btn btn-secondary btn-large";
-  diagBtn.textContent = "🩺 Gemini Doktor: Zhodnotit stav z nové fotky";
+  const diagTitle = document.createElement("p");
+  diagTitle.style.cssText = "font-weight: 600; margin-bottom: 8px;";
+  diagTitle.textContent = "🩺 Gemini Doktor – zhodnotit stav:";
 
-  const fileInput = document.createElement("input");
-  fileInput.type = "file";
-  fileInput.accept = "image/*";
-  fileInput.className = "hidden";
+  const diagBtnRow = document.createElement("div");
+  diagBtnRow.style.cssText = "display: flex; gap: 10px;";
+
+  const diagCamBtn = document.createElement("button");
+  diagCamBtn.className = "btn btn-secondary";
+  diagCamBtn.style.flex = "1";
+  diagCamBtn.textContent = "📷 Vyfotit";
+
+  const diagGalBtn = document.createElement("button");
+  diagGalBtn.className = "btn btn-secondary";
+  diagGalBtn.style.flex = "1";
+  diagGalBtn.textContent = "🖼️ Z galerie";
+
+  diagBtnRow.append(diagCamBtn, diagGalBtn);
+
+  const camInput = document.createElement("input");
+  camInput.type = "file";
+  camInput.accept = "image/*";
+  camInput.setAttribute("capture", "environment");
+  camInput.className = "hidden";
+
+  const galInput = document.createElement("input");
+  galInput.type = "file";
+  galInput.accept = "image/jpeg,image/png,image/webp";
+  galInput.className = "hidden";
 
   const diagOut = document.createElement("div");
   diagOut.className = "ai-diagnosis-box hidden";
 
-  diagBtn.addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", (e) => {
+  diagCamBtn.addEventListener("click", () => camInput.click());
+  diagGalBtn.addEventListener("click", () => galInput.click());
+
+  function runDiagnosis(e) {
     const file = e.target.files[0];
     if (!file) return;
     if (!userSettings.geminiKey) {
@@ -449,7 +478,10 @@ function openPlantModal(plant) {
       img.src = ev.target.result;
     };
     reader.readAsDataURL(file);
-  });
+  }
+
+  camInput.addEventListener("change", runDiagnosis);
+  galInput.addEventListener("change", runDiagnosis);
 
   const delBtn = document.createElement("button");
   delBtn.className = "btn";
@@ -463,7 +495,7 @@ function openPlantModal(plant) {
     }
   });
 
-  body.append(title, sub, notes, diagBtn, fileInput, diagOut, delBtn);
+  body.append(title, sub, notes, diagTitle, diagBtnRow, camInput, galInput, diagOut, delBtn);
   modal.classList.remove("hidden");
 }
 
@@ -486,18 +518,4 @@ function updateZoneFilter() {
 }
 
 document.getElementById("zone-filter").addEventListener("change", renderCollection);
-document.getElementById("search-input").addEventListener("input", renderCollection);
-
-// --- EXPORT ZÁLOHY ---
-document.getElementById("btn-export").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(plantsCache, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `moje-dzungle-zaloha-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-});
-
-// --- REGISTRACE SERVICE WORKERU ---
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
-}
+document.getElem
