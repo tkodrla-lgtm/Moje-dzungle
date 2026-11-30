@@ -146,6 +146,17 @@ document.getElementById("plant-camera-input")?.addEventListener("change", handle
 document.getElementById("plant-gallery-input")?.addEventListener("change", handlePhotoSelect);
 
 // --- PLANTNET API ---
+function base64ToBlob(dataUrl) {
+  const parts = dataUrl.split(",");
+  const byteString = atob(parts[1]);
+  const ab = new ArrayBuffer(byteString.length);
+  const ia = new Uint8Array(ab);
+  for (let i = 0; i < byteString.length; i++) {
+    ia[i] = byteString.charCodeAt(i);
+  }
+  return new Blob([ab], { type: "image/jpeg" });
+}
+
 document.getElementById("btn-plantnet").addEventListener("click", async () => {
   const status = document.getElementById("ai-status");
   if (!userSettings.plantnetKey) {
@@ -156,35 +167,45 @@ document.getElementById("btn-plantnet").addEventListener("click", async () => {
   status.textContent = "🔍 PlantNet analyzuje fotku...";
   status.classList.remove("hidden");
 
-  try {
-    const blob = await (await fetch(currentPhotoBase64)).blob();
-    const formData = new FormData();
-    formData.append("images", blob, "plant.jpg");
-    formData.append("organs", "auto");
+  const blob = base64ToBlob(currentPhotoBase64);
+  let lastError = "Výpadek připojení k PlantNet";
 
-    const res = await fetch(`https://my-api.plantnet.org/v2/identify/all?api-key=${encodeURIComponent(userSettings.plantnetKey)}&lang=cs`, {
-      method: "POST",
-      body: formData
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.message || `HTTP ${res.status}`);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const formData = new FormData();
+      formData.append("images", blob, "plant.jpg");
+      formData.append("organs", "auto");
+
+      const res = await fetch(`https://my-api.plantnet.org/v2/identify/all?api-key=${encodeURIComponent(userSettings.plantnetKey)}&lang=cs`, {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || `HTTP ${res.status}`);
+      }
+      if (data.results && data.results.length > 0) {
+        const best = data.results[0];
+        const sciName = best.species.scientificNameWithoutAuthor;
+        const commonName = (best.species.commonNames && best.species.commonNames[0]) || sciName;
+        const score = Math.round(best.score * 100);
+        document.getElementById("plant-name").value = commonName;
+        document.getElementById("plant-latin").value = sciName;
+        status.textContent = `✅ Rozpoznáno: ${commonName} (${sciName}) – shoda ${score} %`;
+      } else {
+        status.textContent = "❌ PlantNet druh nerozpoznal, zkus jiný úhel.";
+      }
+      return;
+    } catch (err) {
+      lastError = err.message === "Failed to fetch"
+        ? "Spojení blokováno (ověř doménu tkodrla-lgtm.github.io v PlantNet účtu nebo vypni Štíty Brave)"
+        : err.message;
+      await new Promise(r => setTimeout(r, 1200));
     }
-    if (data.results && data.results.length > 0) {
-      const best = data.results[0];
-      const sciName = best.species.scientificNameWithoutAuthor;
-      const commonName = (best.species.commonNames && best.species.commonNames[0]) || sciName;
-      const score = Math.round(best.score * 100);
-      document.getElementById("plant-name").value = commonName;
-      document.getElementById("plant-latin").value = sciName;
-      status.textContent = `✅ Rozpoznáno: ${commonName} (${sciName}) – shoda ${score} %`;
-    } else {
-      status.textContent = "❌ PlantNet druh nerozpoznal, zkus jiný úhel.";
-    }
-  } catch (err) {
-    status.textContent = `❌ Chyba PlantNet: ${err.message}`;
   }
+  status.textContent = `❌ Chyba PlantNet: ${lastError}`;
 });
+
 
 // --- GEMINI API (NÁVRH PÉČE) ---
 document.getElementById("btn-gemini-care").addEventListener("click", async () => {
