@@ -107,44 +107,43 @@ function updateSeasonBadge() {
   badge.textContent = isSummer() ? "☀️ Letní režim" : "❄️ Zimní režim";
 }
 
-// --- KOMPRESE FOTKY V PROHLÍŽEČI ---
-document.getElementById("btn-take-photo").addEventListener("click", () => {
-  document.getElementById("plant-camera-input").click();
-});
-document.getElementById("btn-pick-gallery").addEventListener("click", () => {
-  document.getElementById("plant-gallery-input").click();
-});
-
-function handlePhotoSelect(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const maxW = 800;
-      const scale = Math.min(1, maxW / img.width);
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      currentPhotoBase64 = canvas.toDataURL("image/jpeg", 0.75);
-      
-      const preview = document.getElementById("photo-preview");
-      preview.src = currentPhotoBase64;
-      preview.classList.remove("hidden");
-      document.getElementById("photo-placeholder").classList.add("hidden");
-      document.getElementById("btn-plantnet").disabled = false;
-      document.getElementById("btn-gemini-care").disabled = false;
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
+// --- SPOLEHLIVÉ ZPRACOVÁNÍ FOTKY (FOTOAPARÁT I GALERIE) ---
+async function fileToCompressedBase64(file) {
+  const bitmap = await createImageBitmap(file);
+  const maxW = 800;
+  const scale = Math.min(1, maxW / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.75);
 }
 
-document.getElementById("plant-camera-input").addEventListener("change", handlePhotoSelect);
-document.getElementById("plant-gallery-input").addEventListener("change", handlePhotoSelect);
+async function handlePhotoSelect(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const status = document.getElementById("ai-status");
+  try {
+    currentPhotoBase64 = await fileToCompressedBase64(file);
+    const preview = document.getElementById("photo-preview");
+    preview.src = currentPhotoBase64;
+    preview.classList.remove("hidden");
+    document.getElementById("photo-placeholder").classList.add("hidden");
+    document.getElementById("btn-plantnet").disabled = false;
+    document.getElementById("btn-gemini-care").disabled = false;
+    status.classList.add("hidden");
+  } catch (err) {
+    status.textContent = `❌ Fotku se nepodařilo načíst: ${err.message}`;
+    status.classList.remove("hidden");
+  } finally {
+    e.target.value = "";
+  }
+}
+
+document.getElementById("plant-camera-input")?.addEventListener("change", handlePhotoSelect);
+document.getElementById("plant-gallery-input")?.addEventListener("change", handlePhotoSelect);
 
 // --- PLANTNET API ---
 document.getElementById("btn-plantnet").addEventListener("click", async () => {
@@ -412,40 +411,44 @@ function openPlantModal(plant) {
   diagTitle.style.cssText = "font-weight: 600; margin-bottom: 8px;";
   diagTitle.textContent = "🩺 Gemini Doktor – zhodnotit stav:";
 
-  const diagBtnRow = document.createElement("div");
-  diagBtnRow.style.cssText = "display: flex; gap: 10px;";
-
-  const diagCamBtn = document.createElement("button");
-  diagCamBtn.className = "btn btn-secondary";
-  diagCamBtn.style.flex = "1";
-  diagCamBtn.textContent = "📷 Vyfotit";
-
-  const diagGalBtn = document.createElement("button");
-  diagGalBtn.className = "btn btn-secondary";
-  diagGalBtn.style.flex = "1";
-  diagGalBtn.textContent = "🖼️ Z galerie";
-
-  diagBtnRow.append(diagCamBtn, diagGalBtn);
+  const camId = "diag-cam-" + Date.now();
+  const galId = "diag-gal-" + Date.now();
 
   const camInput = document.createElement("input");
   camInput.type = "file";
+  camInput.id = camId;
   camInput.accept = "image/*";
   camInput.setAttribute("capture", "environment");
-  camInput.className = "hidden";
+  camInput.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;";
 
   const galInput = document.createElement("input");
   galInput.type = "file";
+  galInput.id = galId;
   galInput.accept = "image/jpeg,image/png,image/webp";
-  galInput.className = "hidden";
+  galInput.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;";
+
+  const diagBtnRow = document.createElement("div");
+  diagBtnRow.style.cssText = "display: flex; gap: 10px;";
+
+  const diagCamLabel = document.createElement("label");
+  diagCamLabel.htmlFor = camId;
+  diagCamLabel.className = "btn btn-secondary";
+  diagCamLabel.style.cssText = "flex: 1; margin: 0; text-align: center; cursor: pointer;";
+  diagCamLabel.textContent = "📷 Vyfotit";
+
+  const diagGalLabel = document.createElement("label");
+  diagGalLabel.htmlFor = galId;
+  diagGalLabel.className = "btn btn-secondary";
+  diagGalLabel.style.cssText = "flex: 1; margin: 0; text-align: center; cursor: pointer;";
+  diagGalLabel.textContent = "🖼️ Z galerie";
+
+  diagBtnRow.append(diagCamLabel, diagGalLabel);
 
   const diagOut = document.createElement("div");
   diagOut.className = "ai-diagnosis-box hidden";
 
-  diagCamBtn.addEventListener("click", () => camInput.click());
-  diagGalBtn.addEventListener("click", () => galInput.click());
-
-  function runDiagnosis(e) {
-    const file = e.target.files[0];
+  async function runDiagnosis(e) {
+    const file = e.target.files?.[0];
     if (!file) return;
     if (!userSettings.geminiKey) {
       diagOut.textContent = "⚠️ Nejprve vlož Gemini API klíč v Nastavení.";
@@ -455,29 +458,19 @@ function openPlantModal(plant) {
     diagOut.textContent = "🩺 Gemini analyzuje listy a stav rostliny...";
     diagOut.classList.remove("hidden");
 
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = async () => {
-        const canvas = document.createElement("canvas");
-        const scale = Math.min(1, 800 / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        const b64 = canvas.toDataURL("image/jpeg", 0.75).split(",")[1];
-        try {
-          const reply = await callGeminiVision(
-            `Jsi zkušený botanik. Zhodnoť zdravotní stav této rostliny (${plant.name}). Hledej známky přelití, sucha, nedostatku světla nebo škůdců. Odpověz stručně a prakticky v češtině.`,
-            b64
-          );
-          diagOut.textContent = reply;
-        } catch (err) {
-          diagOut.textContent = `❌ Chyba Gemini: ${err.message}`;
-        }
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await fileToCompressedBase64(file);
+      const b64 = dataUrl.split(",")[1];
+      const reply = await callGeminiVision(
+        `Jsi zkušený botanik. Zhodnoť zdravotní stav této rostliny (${plant.name}). Hledej známky přelití, sucha, nedostatku světla nebo škůdců. Odpověz stručně a prakticky v češtině.`,
+        b64
+      );
+      diagOut.textContent = reply;
+    } catch (err) {
+      diagOut.textContent = `❌ Chyba Gemini: ${err.message}`;
+    } finally {
+      e.target.value = "";
+    }
   }
 
   camInput.addEventListener("change", runDiagnosis);
@@ -518,4 +511,7 @@ function updateZoneFilter() {
 }
 
 document.getElementById("zone-filter").addEventListener("change", renderCollection);
-document.getElem
+document.getElementById("search-input").addEventListener("input", renderCollection);
+
+// --- EXPORT ZÁLOHY ---
+document.getElementById("btn-export").addEven
