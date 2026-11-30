@@ -162,6 +162,9 @@ document.getElementById("btn-plantnet").addEventListener("click", async () => {
       body: formData
     });
     const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || `HTTP ${res.status}`);
+    }
     if (data.results && data.results.length > 0) {
       const best = data.results[0];
       const sciName = best.species.scientificNameWithoutAuthor;
@@ -174,7 +177,7 @@ document.getElementById("btn-plantnet").addEventListener("click", async () => {
       status.textContent = "❌ PlantNet druh nerozpoznal, zkus jiný úhel.";
     }
   } catch (err) {
-    status.textContent = "❌ Chyba spojení s PlantNet API.";
+    status.textContent = `❌ Chyba PlantNet: ${err.message}`;
   }
 });
 
@@ -203,27 +206,36 @@ document.getElementById("btn-gemini-care").addEventListener("click", async () =>
     if (parsed.notes) document.getElementById("plant-notes").value = parsed.notes;
     status.textContent = "✅ Gemini doplnil název i doporučenou zálivku!";
   } catch (err) {
-    status.textContent = "❌ Nepodařilo se zpracovat odpověď od Gemini.";
+    status.textContent = `❌ Chyba Gemini: ${err.message}`;
   }
 });
 
 async function callGeminiVision(promptText, base64Jpeg) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userSettings.geminiKey)}`;
-  const body = {
-    contents: [{
-      parts: [
-        { text: promptText },
-        { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } }
-      ]
-    }]
-  };
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json();
-  return data.candidates[0].content.parts[0].text;
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  let lastError = "Neznámá chyba";
+
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(userSettings.geminiKey)}`;
+    const body = {
+      contents: [{
+        parts: [
+          { text: promptText },
+          { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } }
+        ]
+      }]
+    };
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      return data.candidates[0].content.parts[0].text;
+    }
+    lastError = data.error?.message || `HTTP ${res.status}`;
+  }
+  throw new Error(lastError);
 }
 
 // --- PRÁCE S DATABÁZÍ ROSTLIN ---
@@ -398,7 +410,12 @@ function openPlantModal(plant) {
   diagBtn.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", (e) => {
     const file = e.target.files[0];
-    if (!file || !userSettings.geminiKey) return;
+    if (!file) return;
+    if (!userSettings.geminiKey) {
+      diagOut.textContent = "⚠️ Nejprve vlož Gemini API klíč v Nastavení.";
+      diagOut.classList.remove("hidden");
+      return;
+    }
     diagOut.textContent = "🩺 Gemini analyzuje listy a stav rostliny...";
     diagOut.classList.remove("hidden");
 
@@ -418,8 +435,8 @@ function openPlantModal(plant) {
             b64
           );
           diagOut.textContent = reply;
-        } catch {
-          diagOut.textContent = "❌ Chyba při volání Gemini API.";
+        } catch (err) {
+          diagOut.textContent = `❌ Chyba Gemini: ${err.message}`;
         }
       };
       img.src = ev.target.result;
@@ -477,3 +494,4 @@ document.getElementById("btn-export").addEventListener("click", () => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
