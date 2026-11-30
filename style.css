@@ -1,0 +1,104 @@
+:root {
+  --bg: #f4f6f3;
+  --surface: #ffffff;
+  --surface-alt: #e8ede7;
+  --text: #1c2822;
+  --text-muted: #5a6b62;
+  --primary: #2d6a4f;
+  --primary-hover: #1b4332;
+  --accent: #d97736;
+  --danger: #c14949;
+  --border: #d5dfd7;
+  --shadow: 0 4px 16px rgba(28, 40, 34, 0.07);
+  --radius: 16px;
+}
+
+[data-theme="dark"] {
+  --bg: #121815;
+  --surface: #1b2420;
+  --surface-alt: #24302b;
+  --text: #e6ede9;
+  --text-muted: #96a89e;
+  --primary: #52b788;
+  --primary-hover: #74c69d;
+  --accent: #e08e55;
+  --danger: #e06c6c;
+  --border: #2c3a34;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); padding-bottom: 80px; transition: background 0.2s, color 0.2s; }
+.hidden { display: none !important; }
+
+/* Přihlášení */
+.center-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.auth-card { background: var(--surface); padding: 36px 28px; border-radius: var(--radius); box-shadow: var(--shadow); max-width: 400px; text-align: center; border: 1px solid var(--border); }
+.logo-circle { width: 72px; height: 72px; background: var(--surface-alt); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 16px; }
+.auth-card h1 { margin-bottom: 8px; font-size: 26px; }
+.auth-card p { color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; }
+.security-note { font-size: 12px; margin-top: 16px !important; margin-bottom: 0 !important; }
+
+/* Hlavička */
+.app-header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+.season-badge { font-size: 12px; font-weight: 600; color: var(--primary); background: var(--surface-alt); padding: 3px 8px; border-radius: 20px; }
+.header-title h2 { font-size: 20px; margin-top: 4px; }
+.icon-btn { background: var(--surface-alt); border: none; border-radius: 10px; width: 38px; height: 38px; font-size: 18px; cursor: pointer; margin-left: 6px; }
+
+/* Hlavní obsah */
+#main-content { max-width: 900px; margin: 0 auto; padding: 16px; }
+.stats-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+
+/* Karty rostlin */
+.plant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.plant-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.plant-img { width: 100%; height: 180px; object-fit: cover; background: var(--surface-alt); cursor: pointer; }
+.plant-body { padding: 14px; flex: 1; display: flex; flex-direction: column; }
+.plant-zone { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 700; }
+.plant-name { font-size: 18px; font-weight: 700; margin: 4px 0 2px; cursor: pointer; }
+.plant-latin { font-size: 13px; font-style: italic; color: var(--text-muted); margin-bottom: 12px; }
+
+/* Ukazatel zálivky */
+.water-status { margin-top: auto; }
+.progress-track { height: 8px; background: var(--surface-alt); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+.progress-fill { height: 100%; background: var(--primary); transition: width 0.3s; }
+.progress-fill.due { background: var(--accent); }
+.progress-fill.overdue { background: var(--danger); }
+.water-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.water-text { font-size: 13px; font-weight: 600; }
+
+/* Tlačítka a formuláře */
+.btn { border: none; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 14px; cursor: pointer; transition: opacity 0.2s; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+.btn-water { background: var(--primary); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+.btn-large { width: 100%; padding: 14px; font-size: 16px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.form-card label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+.input-text, .input-select, textarea, input[type="number"], input[type="password"] {
+  width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 15px;
+}
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+
+/* Fotka a AI */
+.photo-upload-box { border: 2px dashed var(--border); border-radius: var(--radius); padding: 20px; text-align: center; cursor: pointer; margin: 12px 0; background: var(--bg); }
+.photo-upload-box img { max-height: 220px; border-radius: 10px; max-width: 100%; }
+.big-icon { font-size: 32px; display: block; margin-bottom: 6px; }
+.ai-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.status-msg { padding: 10px 12px; border-radius: 10px; background: var(--surface-alt); font-size: 13px; margin-bottom: 12px; line-height: 1.4; }
+.hint { font-size: 13px; color: var(--text-muted); margin: 6px 0 12px; }
+
+/* Spodní navigace */
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; z-index: 20; }
+.nav-btn { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 20px; cursor: pointer; padding: 4px 12px; }
+.nav-btn small { font-size: 11px; font-weight: 600; }
+.nav-btn.active { color: var(--primary); }
+
+/* Modální okno */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+.modal-content { background: var(--surface); border-radius: var(--radius); max-width: 500px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; position: relative; }
+.close-btn { position: absolute; top: 14px; right: 14px; background: var(--surface-alt); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+.ai-diagnosis-box { background: var(--surface-alt); padding: 14px; border-radius: 12px; margin-top: 12px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
