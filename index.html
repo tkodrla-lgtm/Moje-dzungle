@@ -67,17 +67,17 @@
         <div class="card form-card">
           <h3>Nová rostlina nebo AI rozpoznání</h3>
           
-          <div class="photo-upload-box">
-            <input type="file" id="plant-camera-input" accept="image/*" capture="environment" class="hidden">
-            <input type="file" id="plant-gallery-input" accept="image/jpeg,image/png,image/webp" class="hidden">
+          <div class="photo-upload-box" style="cursor: default;">
+            <input type="file" id="plant-camera-input" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;">
+            <input type="file" id="plant-gallery-input" accept="image/jpeg,image/png,image/webp" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;">
             <img id="photo-preview" class="hidden" alt="Náhled rostliny">
             <div id="photo-placeholder">
               <span class="big-icon">📸</span>
               <p>Vyber zdroj fotky</p>
             </div>
             <div style="display: flex; gap: 10px; margin-top: 12px; justify-content: center;">
-              <button type="button" id="btn-take-photo" class="btn btn-secondary">📷 Vyfotit</button>
-              <button type="button" id="btn-pick-gallery" class="btn btn-secondary">🖼️ Z galerie</button>
+              <label for="plant-camera-input" class="btn btn-secondary" style="margin: 0; cursor: pointer;">📷 Vyfotit</label>
+              <label for="plant-gallery-input" class="btn btn-secondary" style="margin: 0; cursor: pointer;">🖼️ Z galerie</label>
             </div>
           </div>
 
@@ -180,6 +180,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>
