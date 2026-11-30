@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#2d5a43">
+  <title>Moje Džungle | Péče o rostliny</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <!-- Přísná bezpečnostní politika (CSP) -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://www.gstatic.com https://apis.google.com;
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' data: blob: https://lh3.googleusercontent.com;
+    connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://my-api.plantnet.org https://generativelanguage.googleapis.com;
+    frame-src https://*.firebaseapp.com https://accounts.google.com;
+  ">
+</head>
+<body>
+  <!-- Přihlašovací obrazovka -->
+  <div id="auth-screen" class="screen center-screen">
+    <div class="auth-card">
+      <div class="logo-circle">🌿</div>
+      <h1>Moje Džungle</h1>
+      <p>Osobní evidence zálivky, AI určování druhů a diagnostika stavu rostlin.</p>
+      <button id="btn-login" class="btn btn-primary btn-large">
+        Přihlásit se přes Google
+      </button>
+      <p class="security-note">🔒 Data i API klíče jsou šifrovaně uloženy výhradně pod tvým Google UID.</p>
+    </div>
+  </div>
+
+  <!-- Hlavní aplikace -->
+  <div id="app-screen" class="hidden">
+    <header class="app-header">
+      <div class="header-title">
+        <span class="season-badge" id="season-indicator">☀️ Léto</span>
+        <h2 id="page-title">Přehled Dnes</h2>
+      </div>
+      <div class="header-actions">
+        <button id="btn-theme" class="icon-btn" title="Přepnout motiv">🌓</button>
+        <button id="btn-logout" class="icon-btn" title="Odhlásit se">🚪</button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- ZÁLOŽKA 1: DNES -->
+      <section id="tab-today" class="tab-content active">
+        <div class="stats-bar" id="today-stats"></div>
+        <div id="today-list" class="plant-grid"></div>
+      </section>
+
+      <!-- ZÁLOŽKA 2: SBÍRKA -->
+      <section id="tab-collection" class="tab-content hidden">
+        <div class="filter-bar">
+          <select id="zone-filter" class="input-select">
+            <option value="all">Všechny zóny</option>
+          </select>
+          <input type="search" id="search-input" class="input-text" placeholder="Hledat rostlinu...">
+        </div>
+        <div id="collection-list" class="plant-grid"></div>
+      </section>
+
+      <!-- ZÁLOŽKA 3: PŘIDAT / AI SKENER -->
+      <section id="tab-add" class="tab-content hidden">
+        <div class="card form-card">
+          <h3>Nová rostlina nebo AI rozpoznání</h3>
+          
+          <div class="photo-upload-box" id="photo-dropzone">
+            <input type="file" id="plant-photo-input" accept="image/*" capture="environment" class="hidden">
+            <img id="photo-preview" class="hidden" alt="Náhled rostliny">
+            <div id="photo-placeholder">
+              <span class="big-icon">📸</span>
+              <p>Vyfotit nebo vybrat z galerie</p>
+            </div>
+          </div>
+
+          <div class="ai-actions">
+            <button type="button" id="btn-plantnet" class="btn btn-secondary" disabled>
+              🔍 Určit druh (PlantNet)
+            </button>
+            <button type="button" id="btn-gemini-care" class="btn btn-secondary" disabled>
+              ✨ Navrhnout péči (Gemini)
+            </button>
+          </div>
+          <div id="ai-status" class="status-msg hidden"></div>
+
+          <form id="add-plant-form">
+            <label>Název rostliny *
+              <input type="text" id="plant-name" required placeholder="např. Begonia ferox">
+            </label>
+            <label>Latinský název
+              <input type="text" id="plant-latin" placeholder="např. Begonia ferox">
+            </label>
+            <label>Zóna / Umístění *
+              <input type="text" id="plant-zone" list="zone-suggestions" required placeholder="např. Jižní parapet">
+              <datalist id="zone-suggestions">
+                <option value="Jižní parapet">
+                <option value="Pod skleněným poklopem">
+                <option value="Hydroponie">
+                <option value="Obývák">
+              </datalist>
+            </label>
+            <div class="row-2">
+              <label>Zálivka LÉTO (dny) *
+                <input type="number" id="water-summer" min="1" max="90" value="5" required>
+              </label>
+              <label>Zálivka ZIMA (dny) *
+                <input type="number" id="water-winter" min="1" max="120" value="10" required>
+              </label>
+            </div>
+            <label>Poznámky k péči (světlo, substrát, hnojení)
+              <textarea id="plant-notes" rows="3" placeholder="Světlé místo bez přímého úpalu, vyšší vzdušná vlhkost..."></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary btn-large">Uložit do sbírky</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ZÁLOŽKA 4: NASTAVENÍ & API KLÍČE -->
+      <section id="tab-settings" class="tab-content hidden">
+        <div class="card form-card">
+          <h3>API klíče (uložené jen v tvém cloudu)</h3>
+          <p class="hint">Klíče se nikam nesdílí, ukládají se pouze do tvého zamčeného profilu ve Firestore.</p>
+          <form id="settings-form">
+            <label>PlantNet API klíč
+              <input type="password" id="api-plantnet" placeholder="Vlož klíč z my.plantnet.org">
+            </label>
+            <label>Gemini API klíč
+              <input type="password" id="api-gemini" placeholder="Vlož klíč z aistudio.google.com">
+            </label>
+            <label>Režim ročního období
+              <select id="season-mode" class="input-select">
+                <option value="auto">Automaticky podle kalendáře (Březen–Říjen = Léto)</option>
+                <option value="summer">Vynutit LÉTO</option>
+                <option value="winter">Vynutit ZIMU</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Uložit nastavení</button>
+          </form>
+          <div id="settings-status" class="status-msg hidden"></div>
+        </div>
+
+        <div class="card form-card">
+          <h3>Záloha dat</h3>
+          <p class="hint">Stáhni si kompletní kopii své sbírky do souboru JSON.</p>
+          <button type="button" id="btn-export" class="btn btn-secondary">Exportovat zálohu (JSON)</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Spodní navigace pro ovládání jednou rukou -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-target="tab-today">
+        <span>💧</span><small>Dnes</small>
+      </button>
+      <button class="nav-btn" data-target="tab-collection">
+        <span>🪴</span><small>Sbírka</small>
+      </button>
+      <button class="nav-btn" data-target="tab-add">
+        <span>➕</span><small>Přidat</small>
+      </button>
+      <button class="nav-btn" data-target="tab-settings">
+        <span>⚙️</span><small>Nastavení</small>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modální okno detailu rostliny a Gemini doktora -->
+  <div id="plant-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="close-modal" class="close-btn">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
