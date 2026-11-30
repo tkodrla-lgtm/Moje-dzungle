@@ -211,25 +211,38 @@ document.getElementById("btn-gemini-care").addEventListener("click", async () =>
 });
 
 async function callGeminiVision(promptText, base64Jpeg) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(userSettings.geminiKey)}`;
-  const body = {
-    contents: [{
-      parts: [
-        { text: promptText },
-        { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } }
-      ]
-    }]
-  };
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error?.message || `HTTP ${res.status}`);
+  const models = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-3.5-flash"];
+  let lastError = "Neznámá chyba";
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(userSettings.geminiKey)}`;
+      const body = {
+        contents: [{
+          parts: [
+            { text: promptText },
+            { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } }
+          ]
+        }]
+      };
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        return data.candidates[0].content.parts[0].text;
+      }
+      lastError = data.error?.message || `HTTP ${res.status}`;
+      if (res.status === 503 || res.status === 429) {
+        await new Promise(r => setTimeout(r, 1200));
+        continue;
+      }
+      break;
+    }
   }
-  return data.candidates[0].content.parts[0].text;
+  throw new Error(lastError);
 }
 
 // --- PRÁCE S DATABÁZÍ ROSTLIN ---
